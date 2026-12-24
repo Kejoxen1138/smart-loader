@@ -1,0 +1,59 @@
+# How it works
+
+```
+main menu item          c:/nextzxos/enMenus.cfg
+  -> smartldr.bas       finds the drive with smartldr/GAMES.DAT and runs .smartldr D
+    -> .smartldr        the list; writes the choice to c:/tmp/smartgo.bas and returns
+  <- smartldr.bas       MERGEs that file: m (mode), d$ (folder), f$ (file)
+    -> tapload.bas ...  NextZXOS's own loader for the file's type
+```
+
+A dot command has 8K and must return to BASIC, so it only shows the list; BASIC starts the game. `smartgo.bas` is a +3DOS
+BASIC file with no lines, only variables and a `$80` end mark: MERGE keeps variables, where LOAD would clear them.
+
+| Mode | File | Started by |
+|---|---|---|
+| 1, 19, 9 | TAP: 128K, 48K, not known | `tapload.bas` |
+| 2 | TZX | the TZX Browser, `smarttzx.bas`, then `tzxload.bas` |
+| 3 | disk image | `.fdcemu -`, which starts it if a track is not nine 512 byte sectors or has deleted data; else `booter.bas` |
+| 15 | NEX | `.nexload` |
+| 16 | snapshot | `snapload.bas` |
+
+128 is added if SYMBOL SHIFT is held: the loader's options are shown, even if it has some saved.
+
+NextZXOS's Browser starts a loader with `LOAD "tapload.bas":f$=...:adj=0:GO TO 1`, as a direct command. A program cannot:
+LOAD would replace it. So `smartldr.bas` has only lines from 9000, MERGEs the loader (lines 10 to 3970) into itself and goes
+to its start. Options are kept with NextZXOS's `.metadata`; for a game that has none, `smartldr.bas` saves the mode first, in the
+form the loader itself uses. The hand-off to the TZX Browser is in
+[tzxbrowser/docs/INTEGRATION.md](../tzxbrowser/docs/INTEGRATION.md).
+
+## GAMES.DAT
+Numbers are little-endian; texts are ASCII, padded with zeros.
+
+| At | |
+|---|---|
+| 0 | `ZXG3`, u16 games, u8 folders, u8 index blocks, u8 the search's folder; to 256 |
+| 256 | 80 folders of 48 bytes: name 28, picture 12, u16 first game, u16 games, u8 first child, u8 children, u8 parent, u8 key |
+| 4096 | the games, 256 bytes each: title 63, picture 12, description 12, mode 1, folder 58, file 110 |
+| then | the titles for searching, in blocks of 6144: capitals and digits alone, a 0 after each, `$FF` after the last |
+
+Folder 0 is the first screen. A folder's children are together, and so are its games. Key: a letter's folder has the letter
+(`#` for 0-9), 1 is favourites, 2 recently played, 3 search, 4 any other. A picture or description is `xx/yyyyyyyy`, for
+`scr/xx/yyyyyyyy.scr` or `desc/xx/yyyyyyyy.txt`. `FAVS.DAT` and `RECENTS.DAT` are a count and that many game numbers, u16;
+`smartloader.py` renumbers them when it makes a new list.
+
+`smartloader.py` keeps the card's own folders where it can. A folder with very many subfolders, or one for every game, becomes
+A to Z, and so do the largest ones if there are more than 80 in all.
+
+## Building
+`./build.sh` rebuilds `card/smartldr`: it needs [sjasmplus](https://github.com/z00m128/sjasmplus),
+[txt2bas](https://github.com/remy/txt2bas) and [pasmo](https://pasmo.speccy.org). Tests:
+
+    python3 tests/test_smartloader.py
+    python3 tests/next_test.py ZESARUX_SRC      # on NextZXOS in the ZEsarUX emulator, about ten minutes
+    cd tzxbrowser && cc -DHOST -O2 src/tzxutil.c -o tzxutil-host && for t in tests/test_*.py; do python3 $t; done
+
+## Two things to know about NextZXOS
+- A dot command that opens a file on a drive letter that does not exist can crash it; BASIC reports an error. So BASIC
+  looks for the card.
+- `IDE_BANK` takes its inputs in the alternate registers but answers in the normal ones.

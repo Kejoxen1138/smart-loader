@@ -1,0 +1,5 @@
+__pycache__/
+*.lst
+tzxbrowser/build/
+tzxbrowser/tzxutil-host
+.DS_Store

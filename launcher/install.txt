@@ -1,0 +1,20 @@
+#program install
+#autostart 10
+10 REM Smart Loader installer. (C) 2026 Kejoxen1138, GPL-3.0-or-later
+20 CLS:PRINT "Installing Smart Loader..."
+30 COPY "SMARTLDR" TO "c:/dot/SMARTLDR"
+40 COPY "smartldr.bas" TO "c:/nextzxos/smartldr.bas"
+50 COPY "smarttzx.bas" TO "c:/nextzxos/smarttzx.bas"
+60 REM a menu of its own, if there is none: NextZXOS's example is its standard menu
+70 ON ERROR ON ERROR:COPY "c:/nextzxos/enMenus-example.cfg" TO "c:/nextzxos/enMenus.cfg":GO TO 90
+80 OPEN # 4,"i>c:/nextzxos/enMenus.cfg":CLOSE # 4:ON ERROR
+90 .smartldr -
+100 PRINT "Installing the TZX Browser..."
+110 ON ERROR ON ERROR:GO TO 130
+120 MKDIR "c:/TZXBROW":ON ERROR
+130 COPY "tzxbrow/TZXUTIL" TO "c:/dot/TZXUTIL"
+140 COPY "tzxbrow/CHAIN.BAS" TO "c:/TZXBROW/CHAIN.BAS"
+150 COPY "tzxbrow/BROWSE.BAS" TO "c:/TZXBROW/BROWSE.BAS"
+160 PRINT "Installing FDCEMU..."
+170 COPY "fdcemu/FDCEMU" TO "c:/dot/FDCEMU"
+200 PRINT "Done. Choose Smart Loader in":PRINT "the main menu. If it is not there,":PRINT "restart the Next."

@@ -1,0 +1,16 @@
+#program smarttzx
+#autostart 9000
+9000 REM (C) 2026 Kejoxen1138, GPL-3.0-or-later. Smart Loader, after the TZX Browser
+9010 CLEAR 65367:LOAD "m:tzxres.tmp"DATA t$():ERASE "m:tzxres.tmp"
+9020 LET s=VAL t$(4,1 TO 1):RUN AT 3:BORDER 7:PAPER 7:INK 0:CLS
+9025 IF t$(1,1 TO 2)="OK" THEN PRINT "Opening the TZX loader..."
+9030 IF t$(1,1 TO 2)<>"OK" THEN RUN AT s:CLEAR:LOAD "c:/nextzxos/smartldr.bas"
+9040 LET f$=t$(2):LET n=LEN f$
+9050 IF n>0 THEN IF f$(n)=" " THEN LET n=n-1:GO TO 9050
+9060 IF n<4 THEN PRINT "The TZX Browser gave no tape":STOP
+9070 IF f$(2 TO 3)<>":/" THEN PRINT "The TZX Browser gave no full path":STOP
+9080 LET f$=f$(1 TO n)
+9090 IF f$(n)<>"/" THEN LET n=n-1:GO TO 9090
+9100 LET d$=f$(1 TO 2):LET p$=f$(3 TO n):LET f$=f$(n+1 TO LEN f$):LOAD d$:CD p$
+9110 REM add the TZX loader
+9120 MERGE "c:/nextzxos/tzxload.bas":LET adj=1:RUN AT s:GO TO 1

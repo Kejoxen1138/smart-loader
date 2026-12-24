@@ -1,0 +1,34 @@
+# Problems, and uninstalling
+
+| Message | What to do |
+|---|---|
+| `No games card: no drive has smartldr/GAMES.DAT` | The card is not in, or `smartloader.py` has not been run on it. |
+| `GAMES.DAT is not this version's` | Run `smartloader.py` on the card again, then `install.bas` on the Next. |
+| `No c:/machines/next/enNextZX.rom` | A NextZXOS file, with the letters' shapes, is missing: restore it from the NextZXOS distribution. |
+| `Smart Loader: not enough memory` | Restart the Next and try again. |
+| `Cannot write c:/tmp/smartgo.bas` | The C: card is full or write-protected. |
+| `The main menu is full` | It takes ten items. Remove one from `c:/nextzxos/enMenus.cfg` and run `install.bas` again. |
+| `Cannot write enMenus.cfg` | Copy `c:/nextzxos/enMenus.cfg.pre-smart` over `enMenus.cfg`. |
+
+| What happens | Why |
+|---|---|
+| The TZX loader cannot reach the Pi | Wait a few seconds after switching on, then try again. |
+| No AY sound, or the wrong machine | SYMBOL SHIFT + ENTER on the game, then 128K or 48K. It is remembered. |
+| A TAP stops while loading | It may read the tape with its own code. SYMBOL SHIFT + ENTER, and turn on "Load using Pi audio", or use a TZX of it. |
+| "This program has attempted to access the +3 FDC hardware" | SYMBOL SHIFT + ENTER on the disk, then 2, FDCEMU. |
+| A disk stops at "Insert tape" in FDCEMU | It does not start by itself on a real +3 either. |
+| A disk image over 512K does not start in FDCEMU | That is its limit. |
+| A game you added is not in the list | Run `smartloader.py` on the card again. |
+
+## Uninstall
+In NextBASIC:
+
+    COPY "c:/nextzxos/enMenus.cfg.pre-smart" TO "c:/nextzxos/enMenus.cfg"
+    ERASE "c:/dot/SMARTLDR"
+    ERASE "c:/nextzxos/smartldr.bas"
+    ERASE "c:/nextzxos/smarttzx.bas"
+    ERASE "c:/nextzxos/enMenus.cfg.pre-smart"
+
+The first line puts back the menu as it was when Smart Loader was first installed. If you have changed the menu since,
+delete the `S_mart Loader` line from `enMenus.cfg` instead. The TZX Browser is `c:/dot/TZXUTIL` and the folder `c:/TZXBROW`;
+FDCEMU is `c:/dot/FDCEMU`. Then delete the folder `smartldr` from the games card.

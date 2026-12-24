@@ -1,0 +1,10 @@
+#autostart 10
+10 LAYER 0: CLS: PRINT "TZX handoff received"
+20 LOAD "m:tzxres.tmp" DATA t$()
+30 ERASE "m:tzxres.tmp"
+40 PRINT "Status: ";t$(1,1 TO 6)
+50 IF t$(1,1 TO 2)="OK" THEN PRINT "Output: ";t$(2,1 TO 19)
+60 PRINT "Context: ";t$(4,1 TO 4)
+70 PRINT "Context 2: ";t$(5,1 TO 17)
+80 PRINT : PRINT "Test complete. No game launched."
+90 STOP

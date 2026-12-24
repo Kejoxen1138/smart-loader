@@ -1,0 +1,166 @@
+#autostart 10
+10 LET linked=0: LAYER 0: BORDER 0: PAPER 0: INK 7: CLS: GO TO 20
+15 LET linked=1: LAYER 0: BORDER 0: PAPER 0: INK 7: CLS
+16 LOAD "m:tzxreq.tmp" DATA t$()
+17 LET a$=t$(1): GO SUB 1300: LET f$=a$
+18 LET a$=t$(2): GO SUB 1300: LET l$=a$
+19 LET u$=t$(3): LET v$=t$(4): ERASE "m:tzxreq.tmp": GO TO 48
+20 PRINT "TZX BROWSER 0.3.3": PRINT "Select an original TZX tape."
+30 LET f$="": .browse -t tzx f$
+40 IF f$="" THEN GO TO 880
+41 DIM d$(255): OPEN #5,"v>d$": PWD #5: CLOSE #5
+42 LET j=LEN d$
+43 IF j=0 THEN PRINT "Cannot get tape directory": STOP
+44 IF d$(j)<>"/" THEN LET j=j-1: GO TO 43
+45 LET f$=d$(1 TO j)+f$: GO TO 50
+48 IF LEN f$<3 OR LEN l$<3 THEN PRINT "Invalid handoff request": STOP
+49 IF f$(2 TO 3)<>":/" OR l$(2 TO 3)<>":/" THEN PRINT "Absolute paths required": STOP
+50 CLS: PRINT "Reading tape index..."
+60 LET x$="i "+CHR$ 34+f$+CHR$ 34
+70 .$ tzxutil x$
+80 OPEN #4,"i>C:/TZXBROW/INDEX.BIN"
+90 DIM #4 TO bytes
+100 LET total=bytes/32: LET nprog=0: LET nstop=0: LET manual=0
+101 REM Program and stop maps share one compact two-byte-per-block array.
+102 DIM m$(total,2)
+103 PRINT "Finding programs and stops..."
+105 FOR b=1 TO total
+106 GO TO #4,(b-1)*32+6: NEXT #4 TO c
+107 IF c=80 THEN LET nprog=nprog+1: LET slot=nprog: GO SUB 1100
+108 IF c<>83 THEN GO TO 112
+109 REM S has two forms: STOP TAPE or Stop in 48K. Auto-end only the former.
+110 GO TO #4,(b-1)*32+9: NEXT #4 TO c
+111 IF c=84 THEN LET nstop=nstop+1: LET slot=total-nstop+1: GO SUB 1100
+112 NEXT b
+120 DIM r$(15,32)
+121 LET view=1: IF nprog=0 THEN LET view=0
+122 LET items=total: IF view=1 THEN LET items=nprog
+123 LET pos=1: LET cachetop=0: LET oldpos=0
+130 LET top=pos-((pos-1)-15*INT ((pos-1)/15))
+131 LET sel=pos
+132 IF view=1 THEN LET slot=pos: GO SUB 1110: LET sel=b
+133 IF manual=0 THEN GO SUB 1200
+134 IF cachetop=top THEN GO TO 300
+140 LET rows=items-top+1
+150 IF rows>15 THEN LET rows=15
+160 IF view=0 THEN GO TO #4,(top-1)*32
+170 FOR i=1 TO rows
+175 IF view=1 THEN LET slot=top+i-1: GO SUB 1110: GO TO #4,(b-1)*32
+180 FOR j=1 TO 32
+190 NEXT #4 TO c
+200 LET r$(i,j)=CHR$ c
+210 NEXT j
+220 NEXT i
+230 CLS
+231 IF view=1 THEN PRINT AT 0,0; INK 5;"PROGRAMS";
+232 IF view=0 THEN PRINT AT 0,0; INK 5;"ALL BLOCKS";
+240 LET tail=LEN f$-29: IF tail<1 THEN LET tail=1
+245 PRINT AT 1,0;f$(tail TO LEN f$);
+250 PRINT AT 2,0; INK 6;"BLOCK  TYPE / LABEL";
+260 FOR i=1 TO rows
+280 PRINT AT i+2,0;r$(i,1 TO 31);
+290 NEXT i
+291 IF view=1 THEN PRINT AT 18,0;"F all blocks  G next program";
+292 IF view=0 THEN PRINT AT 18,0;"F programs  G next program";
+293 PRINT AT 19,0;"ARROWS move/page  Q/A O/P";
+294 IF view=1 THEN PRINT AT 20,0;"ENTER build  C auto end";
+295 IF view=0 THEN PRINT AT 20,0;"E end  C auto  ENTER build";
+296 LET cachetop=top: LET oldpos=0
+300 IF oldpos<>0 AND oldpos<>pos THEN LET i=oldpos-top+1: PRINT AT i+2,0; PAPER 0; INK 7;r$(i,1 TO 31);
+301 LET i=pos-top+1: PRINT AT i+2,0; PAPER 1; INK 7;r$(i,1 TO 31);
+302 LET oldpos=pos
+310 PRINT AT 0,13;"                  ";: PRINT AT 0,13;pos;"/";items;
+320 LET e$="EOF"
+321 IF finish>0 THEN LET e$="AUTO "+STR$ finish
+322 IF manual=1 THEN LET e$="SET "+STR$ finish
+330 PRINT AT 21,0;"                               ";: PRINT AT 21,0;"End ";e$;"  N new X exit";
+350 LET arrows=REG 176: LET arrows=arrows-16*INT (arrows/16)
+351 IF INKEY$<>"" OR arrows<>0 THEN GO TO 350
+360 LET arrows=REG 176: LET arrows=arrows-16*INT (arrows/16)
+361 LET k=0
+362 IF arrows=8 THEN LET k=11
+363 IF arrows=4 THEN LET k=10
+364 IF arrows=2 THEN LET k=8
+365 IF arrows=1 THEN LET k=9
+366 IF k=0 THEN LET k$=INKEY$: IF k$<>"" THEN LET k=CODE k$
+367 IF k=0 THEN GO TO 360
+370 IF k>=97 AND k<=122 THEN LET k=k-32
+380 IF k=81 OR k=11 THEN LET pos=pos-1: GO TO 500
+390 IF k=65 OR k=10 THEN LET pos=pos+1: GO TO 500
+400 IF k=79 OR k=8 THEN LET pos=pos-15: GO TO 500
+410 IF k=80 OR k=9 THEN LET pos=pos+15: GO TO 500
+420 IF k=71 THEN GO TO 600
+425 IF k=70 THEN GO TO 550
+430 IF k=69 AND view=0 THEN LET manual=1: LET finish=sel: GO TO 130
+440 IF k=67 THEN LET manual=0: GO TO 130
+450 IF k=78 THEN CLOSE #4: GO TO 20
+460 IF k=88 THEN CLOSE #4: CLS: GO TO 880
+470 IF k=13 THEN GO TO 700
+480 GO TO 350
+500 IF pos<1 THEN LET pos=1
+510 IF pos>items THEN LET pos=items
+520 GO TO 130
+550 IF view=1 THEN LET view=0: LET items=total: LET pos=sel: LET cachetop=0: GO TO 130
+551 IF nprog=0 THEN GO TO 350
+552 LET view=1: LET items=nprog: LET pos=1: LET cachetop=0
+553 LET lo=1: LET hi=nprog
+554 IF lo>hi THEN GO TO 130
+555 LET slot=INT ((lo+hi)/2): GO SUB 1110
+556 IF b<=sel THEN LET pos=slot: LET lo=slot+1: GO TO 554
+557 LET hi=slot-1: GO TO 554
+600 IF view=1 THEN LET pos=pos+1: GO TO 500
+601 LET lo=1: LET hi=nprog: LET candidate=0
+602 IF lo>hi THEN GO TO 607
+603 LET slot=INT ((lo+hi)/2): GO SUB 1110
+604 IF b>sel THEN LET candidate=b: LET hi=slot-1: GO TO 602
+605 LET lo=slot+1: GO TO 602
+607 IF candidate=0 THEN GO TO 350
+608 LET pos=candidate: GO TO 130
+700 CLS
+710 PRINT "Build tape from block ";sel
+720 IF finish=0 THEN PRINT "Through end of original tape."
+730 IF finish>0 THEN PRINT "Through block ";finish
+731 IF finish>0 AND manual=0 THEN PRINT "Automatic STOP TAPE boundary."
+732 IF manual=1 THEN PRINT "Manually selected end."
+740 IF finish>0 AND finish<sel THEN PRINT "End is before start.": GO SUB 900: LET cachetop=0: GO TO 130
+745 IF linked=1 THEN GO TO 805
+750 PRINT : PRINT "Output: C:/TZXBROW/PLAY.TZX"
+760 PRINT "Previous PLAY.TZX replaced."
+770 PRINT "Original tape stays unchanged."
+780 PRINT : PRINT "Y confirm / any other key back"
+790 GO SUB 920
+800 IF k$<>"y" AND k$<>"Y" THEN LET cachetop=0: GO TO 130
+805 IF INKEY$<>"" THEN GO TO 805
+810 CLOSE #4
+820 CLS: PRINT "Building tape..."
+830 LET x$="r "+STR$ sel+" "+STR$ finish+" "+CHR$ 34+f$+CHR$ 34
+840 .$ tzxutil x$
+850 CD "C:/TZXBROW"
+855 IF linked=1 THEN LET z$="OK": GO TO 1400
+860 CLS: PRINT "Tape ready: PLAY.TZX": PRINT : PRINT "Open PLAY.TZX in the normal": PRINT "NextOS Browser (EDIT, Browser).": PRINT : PRINT "Use stock Pi tape controls.": PRINT "Rerun this program to browse."
+870 STOP
+880 IF linked=0 THEN STOP
+890 LET z$="CANCEL": GO TO 1400
+900 PRINT : PRINT "Press any key": GO SUB 920: RETURN
+920 IF INKEY$<>"" THEN GO TO 920
+930 LET k$=INKEY$: IF k$="" THEN GO TO 930
+940 RETURN
+1100 LET m$(slot,1)=CHR$ (INT (b/256)): LET m$(slot,2)=CHR$ (b-256*INT (b/256)): RETURN
+1110 LET b=256*CODE m$(slot,1)+CODE m$(slot,2): RETURN
+1200 REM Find first unconditional STOP at or after physical start by binary search.
+1210 LET finish=0: LET lo=1: LET hi=nstop
+1220 IF lo>hi THEN RETURN
+1230 LET mid=INT ((lo+hi)/2): LET slot=total-mid+1: GO SUB 1110
+1240 IF b>=sel THEN LET finish=b: LET hi=mid-1: GO TO 1220
+1250 LET lo=mid+1: GO TO 1220
+1300 REM Trim trailing padding from a BASIC string-array field.
+1310 LET n=LEN a$
+1320 IF n=0 THEN LET a$="": RETURN
+1330 IF a$(n)=" " THEN LET n=n-1: GO TO 1320
+1340 LET a$=a$(1 TO n): RETURN
+1400 REM Report only after the native cut has returned successfully.
+1410 DIM t$(5,255): LET t$(1)=z$: LET t$(3)=f$: LET t$(4)=u$: LET t$(5)=v$
+1420 IF z$="OK" THEN LET t$(2)="C:/TZXBROW/PLAY.TZX"
+1430 SAVE "m:tzxres.tmp" DATA t$()
+1440 LOAD l$
+1450 STOP

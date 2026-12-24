@@ -1,0 +1,52 @@
+#program smartldr
+#autostart 9000
+9000 REM (C) 2026 Kejoxen1138, GPL-3.0-or-later. Smart Loader: lists the games, then NextZXOS's own loaders start the one chosen
+9010 CLEAR 65367:LET %s=%REG 7&3:RUN AT 3
+9012 REM the card is the first drive of D to P, then C, with a list on it
+9013 LET a=68
+9014 LET y$="i>"+CHR$ a+":/smartldr/GAMES.DAT":ON ERROR ON ERROR:GO TO 9016
+9015 OPEN # 4,y$:CLOSE # 4:ON ERROR:GO TO 9020
+9016 LET a=a+1:IF a=81 THEN LET a=67
+9017 IF a<>68 THEN GO TO 9014
+9018 RUN AT %s:PRINT "No games card: no drive has"'"smartldr/GAMES.DAT":GO TO 9999
+9020 LET x$=CHR$ a:.$ smartldr x$
+9030 MERGE "c:/tmp/smartgo.bas"
+9035 LET o=0:IF m>127 THEN LET o=1:LET m=m-128
+9040 IF m=0 THEN RUN AT %s:GO TO 9999
+9050 IF m=2 THEN GO TO 9200
+9060 LET l$="tapload"
+9070 IF m=3 THEN LET l$="booter"
+9080 IF m=16 THEN LET l$="snapload"
+9090 LOAD d$(1 TO 2):CD d$(3 TO LEN d$)
+9100 IF m=15 THEN LET f$=CHR$ 34+f$+CHR$ 34:RUN AT %s:.$ nexload f$
+9102 IF m=3 THEN GO TO 9300
+9105 REM the first time, the mode this game wants is saved as its options, as the loader itself would: 128K, 48K, or load a snapshot
+9110 LET k$="":IF m=1 THEN LET k$="1"
+9112 IF m=19 THEN LET k$="4"
+9114 IF m=16 THEN LET k$="l"
+9116 IF k$="" OR o=1 THEN GO TO 9150
+9120 DIM v$(100):OPEN # 2,"v>v$":LET x$="r "+CHR$ 34+f$+CHR$ 34+" LOAD":.$ metadata x$
+9122 RETURN #2 TO n:CLOSE # 2:IF n>9 THEN GO TO 9150
+9124 LET x$="1E":IF m=16 THEN GO TO 9130
+9126 OPEN # 4,f$:LET y$=INKEY$ #4+INKEY$ #4+INKEY$ #4:IF CODE INKEY$ #4>0 THEN LET x$="1F"
+9128 CLOSE # 4
+9130 LET s=%s:LET x$="w "+CHR$ 34+f$+CHR$ 34+" LOAD "+k$+STR$ s+"00"+x$+"0000 0":.$ metadata x$
+9140 REM the loader is lines 10 to 3970: it joins this program, finds f$ and adj, and runs
+9150 MERGE "c:/nextzxos/"+l$+".bas":LET adj=o:RUN AT %s:GO TO 1
+9200 REM a tape image goes to the TZX Browser if it is here
+9210 LET l$="tzxload":ON ERROR ON ERROR:GO TO 9090
+9220 OPEN # 4,"i>c:/TZXBROW/CHAIN.BAS":CLOSE # 4:OPEN # 4,"i>c:/dot/TZXUTIL":CLOSE # 4
+9230 ON ERROR
+9240 DIM t$(4,255):LET t$(1)=d$+"/"+f$:LET t$(2)="C:/NEXTZXOS/SMARTTZX.BAS"
+9250 LET s=%s:LET t$(3)=STR$ s:LET t$(4)=d$(1 TO 2)
+9260 SAVE "m:tzxreq.tmp"DATA t$():CLEAR:LOAD "C:/TZXBROW/CHAIN.BAS"
+9300 REM a +3 disk with a format of its own goes to FDCEMU, if it is here; it does nothing for any other
+9310 ON ERROR ON ERROR:GO TO 9150
+9320 OPEN # 4,"i>c:/dot/FDCEMU":CLOSE # 4:ON ERROR
+9330 LET x$="- ":IF o=0 THEN GO TO 9380
+9340 CLS:PRINT "Start this disk with:"'"1 NextZXOS, with its options"'"2 FDCEMU, as a real +3"
+9350 LET y$=INKEY$:IF y$="1" THEN GO TO 9150
+9360 IF y$<>"2" THEN GO TO 9350
+9370 LET x$="":CLS
+9380 LET x$=x$+CHR$ 34+f$+CHR$ 34:.$ fdcemu x$
+9390 GO TO 9150

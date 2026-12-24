@@ -1,0 +1,8 @@
+#autostart 10
+10 REM Test caller: selects the included original two-program diagnostic tape.
+20 DIM t$(4,255)
+30 LET t$(1)="C:/TZXTEST/DEMO.TZX"
+40 LET t$(2)="C:/TZXBROW/DEMORET.BAS"
+50 LET t$(3)="DEMO": LET t$(4)="context preserved"
+60 SAVE "m:tzxreq.tmp" DATA t$()
+70 CLEAR: LOAD "C:/TZXBROW/CHAIN.BAS"
