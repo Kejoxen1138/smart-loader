@@ -115,6 +115,7 @@ def scan(card, tops, tap, told={}):
     for top in tops:
         games = []
         for d, f in walk(card, top):
+            if told.get(f'{d}/{f}'.lower(), [''] * 4)[3] == 'hide': continue
             if len(d) > MAXDIR or len(f) > MAXFILE or not (d + f).isascii(): bad.append(d + '/' + f); continue
             g = Game(d, f); g.title = title(g.base)
             if g.ext == 'tap': g.mode = tap_mode(g, tap)
@@ -171,7 +172,7 @@ def arrange(sections):
 
 def details(home):
     """smartldr/details.tsv, if there: what to show in place of what is found. A line for a file: its path on the card, title,
-    picture, description, 48, 128 or ask for a TAP; for a folder, its path with / after it, and a picture. Empty: as found."""
+    picture, description, 48, 128 or ask for a TAP, or hide to leave it out; for a folder, its path with / after it, and a picture. Empty: as found."""
     out = {}
     try:
         for l in open(os.path.join(home, 'details.tsv'), encoding='utf-8'):

@@ -81,7 +81,7 @@ class Card(unittest.TestCase):
         self.assertIn('no folder c', self.run_it('c', ok=False))
     def test_details(self):
         self.put('g/A/the one.tap', tap(b'\xff' + PIC + b'\0')); self.put('g/A/two.tap'); self.put('g/B/three.z80'); self.put('smartldr/scr/000/00001.scr', PIC[::-1]); self.put('smartldr/desc/000/00001.txt', b'x')
-        self.put('smartldr/details.tsv', b'g/A/THE ONE.tap\tThe Aone (1984)\t000/00001\t000/00001\t48\ng/B/\t\t000/00001\ng/B/gone.tap\tx\n')
+        self.put('smartldr/details.tsv', b'g/A/THE ONE.tap\tThe Aone (1984)\t000/00001\t000/00001\t48\ng/B/\t\t000/00001\ng/B/gone.tap\tx\ng/A/second.tap\t\t\t\thide\n'); self.put('g/A/second.tap')
         self.run_it(); F, R = self.read(); T = {r[5]: r for r in R}
         self.assertEqual(T['the one.tap'][:4], ('The Aone (1984)', '000/00001', '000/00001', 19)); self.assertEqual(T['two.tap'][0], 'two')
         self.assertEqual(len(R), 3); self.get('smartldr/scr/000/00001.scr')

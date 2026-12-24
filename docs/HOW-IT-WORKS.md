@@ -52,7 +52,7 @@ What to show in place of what `smartloader.py` finds: text with tabs, UTF-8, a l
     My games/A/<tab><tab>000/00201
 
 A file's path on the card, its title, its picture and its description (in `smartldr/scr` and `smartldr/desc`, without the ending,
-11 letters at most), and `48`, `128` or `ask` for a TAP. A folder ends in `/` and has only a picture. Leave empty what is to stay
+11 letters at most), and `48`, `128` or `ask` for a TAP, or `hide` to leave any file out. A folder ends in `/` and has only a picture. Leave empty what is to stay
 as found; a line for a file that is not there does nothing.
 
 ## Building
