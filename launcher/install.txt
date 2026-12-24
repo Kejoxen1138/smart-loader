@@ -17,4 +17,4 @@
 150 COPY "tzxbrow/BROWSE.BAS" TO "c:/TZXBROW/BROWSE.BAS"
 160 PRINT "Installing FDCEMU..."
 170 COPY "fdcemu/FDCEMU" TO "c:/dot/FDCEMU"
-200 PRINT "Done. Choose Smart Loader in":PRINT "the main menu. If it is not there,":PRINT "restart the Next."
+200 PRINT "Done. Choose Smart Loader in"'"the main menu. If it is not"'"there, restart the Next."
