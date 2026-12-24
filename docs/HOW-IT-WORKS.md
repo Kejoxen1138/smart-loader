@@ -45,6 +45,16 @@ Folder 0 is the first screen. A folder's children are together, and so are its g
 `smartloader.py` keeps the card's own folders where it can. A folder with very many subfolders, or one for every game, becomes
 A to Z, and so do the largest ones if there are more than 80 in all.
 
+## details.tsv
+What to show in place of what `smartloader.py` finds: text with tabs, UTF-8, a line for each file or folder.
+
+    My games/A/Ant Attack.tap<tab>Ant Attack (1983)<tab>000/00201<tab>000/00201<tab>48
+    My games/A/<tab><tab>000/00201
+
+A file's path on the card, its title, its picture and its description (in `smartldr/scr` and `smartldr/desc`, without the ending,
+11 letters at most), and `48`, `128` or `ask` for a TAP. A folder ends in `/` and has only a picture. Leave empty what is to stay
+as found; a line for a file that is not there does nothing.
+
 ## Building
 `./build.sh` rebuilds `card/smartldr`: it needs [sjasmplus](https://github.com/z00m128/sjasmplus),
 [txt2bas](https://github.com/remy/txt2bas) and [pasmo](https://pasmo.speccy.org). Tests:

@@ -4,7 +4,8 @@
     python3 smartloader.py CARD [FOLDER ...]
 
 CARD    the SD card: /Volumes/NAME on a Mac, E: on Windows, /media/you/NAME on Linux.
-FOLDER  folders on the card to list. Without any, every folder at the top of the card that has games in it.
+FOLDER  folders on the card to list. Without any, those named last time, else every folder at the top of the card that
+        has games in it.
 
 Run it again whenever the games change; favourites and recently played are kept. Then, the first time and after an
 update of Smart Loader, run smartldr/install.bas on the Next.
@@ -15,7 +16,7 @@ It writes only in the card's smartldr folder. Pictures are the loading screens i
 SPDX-License-Identifier: MIT
 Copyright (c) 2026 Kejoxen1138
 """
-import argparse, hashlib, os, re, shutil, struct, sys
+import argparse, hashlib, json, os, re, shutil, struct, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOME = 'smartldr'                                       # the launcher's folder on the card
@@ -48,11 +49,12 @@ def tap_mode(g, default):
     return TAP['128'] if re.search(r'\b128K?\b', tags, re.I) else TAP['48'] if re.search(r'\b(16|48)K\b', tags, re.I) else default
 
 ARTICLE = re.compile(r'(the|a|an|el|la|los|las|le|les|il|lo|der|die|das|un|una) (.*)', re.I)
-def key(g):
-    t = g.title.lower(); m = ARTICLE.match(t); t = m[2] if m else t
-    return re.sub(r'[^0-9a-z]', '', t) or t, g.title.lower(), g.path
+def key(g, sub=''):
+    """Where a game goes in a list: The Hobbit by its H, if that is the folder it is in."""
+    t = g.title.lower(); m = ARTICLE.match(t); t = m[2] if m and len(sub) == 1 and m[2].lstrip("'\"").startswith(sub.lower()) else t
+    return re.sub(r'[^0-9a-z]', '', t) or t, g.title, g.path
 def letter(g):
-    c = key(g)[0][:1].upper(); return c if 'A' <= c <= 'Z' else '0-9'
+    m = ARTICLE.match(g.title); c = re.sub('[^0-9A-Z]', '', (m[2] if m else g.title).upper())[:1]; return c if 'A' <= c <= 'Z' else '0-9'
 
 # ---- pictures: the first 6912 byte block of a tape, or the screen in a snapshot
 def tape_blocks(d, ext):
@@ -108,7 +110,7 @@ def walk(card, top):
         for f in sorted(fs):
             if f[0] != '.' and '.' in f and f.rsplit('.', 1)[1].lower() in MODES: yield rel, f
 
-def scan(card, tops, tap):
+def scan(card, tops, tap, told={}):
     sections, bad = {}, []
     for top in tops:
         games = []
@@ -124,7 +126,10 @@ def scan(card, tops, tap):
                 n = {}
                 for g in gs: n[g.base.lower()] = n.get(g.base.lower(), 0) + 1
                 for g in gs: g.title = g.base if n[g.base.lower()] == 1 else f'{g.base[:MAXTITLE - 6]} [{g.ext}]'
-        for g in games: g.title = g.title[:MAXTITLE]
+        for g in games:
+            x = told.get(g.path.lower())
+            if x: g.title, g.pic, g.desc = x[0] or g.title, x[1], x[2]; g.mode = TAP.get(x[3], g.mode) if g.ext == 'tap' else g.mode
+            g.title = g.title[:MAXTITLE]
         if games: open_up(sections, top.split('/')[-1], top, games)
     return sections, bad
 
@@ -164,6 +169,28 @@ def arrange(sections):
         let = by_letter(games); plan[big] = let if len(let) < len(plan[big]) else {'': games}
     return plan
 
+def details(home):
+    """smartldr/details.tsv, if there: what to show in place of what is found. A line for a file: its path on the card, title,
+    picture, description, 48, 128 or ask for a TAP; for a folder, its path with / after it, and a picture. Empty: as found."""
+    out = {}
+    try:
+        for l in open(os.path.join(home, 'details.tsv'), encoding='utf-8'):
+            x = l.rstrip('\r\n').split('\t'); x += [''] * (5 - len(x)); out[x[0].lower()] = x[1:5]
+    except FileNotFoundError: pass
+    return out
+
+def settings(home, folders, tap):
+    """The folders and --tap given, else those of the last time: smartldr/settings.json."""
+    p = os.path.join(home, 'settings.json'); was = {}
+    try:
+        with open(p, encoding='utf-8') as f: was = json.load(f)
+    except (OSError, ValueError): pass
+    now = {'folders': folders or was.get('folders', []), 'tap': tap or was.get('tap', 'ask')}
+    if folders == ['all']: now['folders'] = []
+    if now != was:
+        with open(p, 'w', encoding='utf-8') as f: json.dump(now, f, indent=1)
+    return now['folders'], now['tap']
+
 def cached(path):
     out = {}
     try:
@@ -189,10 +216,11 @@ def extras(card, home, games):
     def read(p):
         with open(p, 'rb') as f: return f.read()
     for n, g in enumerate(games):
-        if n % 200 == 0: print(f'\r  {n} of {len(games)}', end='', flush=True)
+        if n % 200 == 0 and sys.stdout.isatty(): print(f'\r  {n} of {len(games)}', end='', flush=True)
         p = os.path.join(card, g.dir, g.file); st = os.stat(p); mark = (str(st.st_size), str(int(st.st_mtime)))
         own = beside(g, '.scr')
-        if own and os.path.getsize(own) == 6912: g.pic = store('scr', 'scr', read(own))
+        if g.pic: pass                                  # as details.tsv says
+        elif own and os.path.getsize(own) == 6912: g.pic = store('scr', 'scr', read(own))
         elif g.ext in ('tap', 'tzx', 'z80', 'sna'):
             was = done.get(g.path)
             if was and was[:2] == mark and (not was[2] or os.path.exists(os.path.join(home, 'scr', was[2] + '.scr'))):
@@ -202,11 +230,11 @@ def extras(card, home, games):
                 except (IndexError, ValueError): s = b''
                 g.pic = store('scr', 'scr', s) if s else ''
             lines.append('\t'.join((g.path, *mark, g.pic)))
-        t = beside(g, '.txt')
+        t = None if g.desc else beside(g, '.txt')
         if t:
             d = read(t)[:5900].decode('utf-8', 'replace').replace('\r\n', '\n').replace('\r', '\n').encode('ascii', 'replace').strip()
             if d: g.desc = store('desc', 'txt', d)
-    print(f'\r  {len(games)} of {len(games)}')
+    if sys.stdout.isatty(): print(f'\r  {len(games)} of {len(games)}')
     with open(os.path.join(home, 'pictures.txt'), 'w', encoding='utf-8') as f: f.write('\n'.join(lines) + '\n')
     for kind in ('scr', 'desc'):                        # its own copies that no game has now
         for r, _, fs in os.walk(os.path.join(home, kind)):
@@ -218,19 +246,22 @@ def extras(card, home, games):
 def fit(s, n):
     b = s.encode('ascii', 'replace'); assert len(b) < n, s; return b.ljust(n, b'\0')
 
-def write_list(plan):
+def write_list(plan, told={}):
     names = list(plan); first = 1 + len(names)
     folders = [['Smart Loader', '', 0, 0, 1, len(names) + 3, 0, 0]] + [[n[:27], '', 0, 0, 0, 0, 0, 4] for n in names]
     folders += [['Favourites', '', 0, 0, 0, 0, 0, FAV], ['Recently played', '', 0, 0, 0, 0, 0, RECENT], ['Search', '', 0, 0, 0, 0, 0, SEARCH]]
     out = []; pic = lambda gs: next((g.pic for g in gs if g.pic and g.ext in ('tap', 'tzx')), '') or next((g.pic for g in gs if g.pic), '')
+    def cover(gs, up):                                  # the picture details.tsv has for the folder they are in, or a game's
+        d = os.path.commonpath([g.dir for g in gs]) + '/'; d = d if up is None or d.split('/')[-2].lower() == up.lower() else ''
+        x = told.get(d.replace(os.sep, '/').lower()); return x[1] if x and x[1] else pic(gs)
     for i, n in enumerate(names, 1):
-        subs = plan[n]; allof = sorted((g for v in subs.values() for g in v), key=key); folders[i][1] = pic(allof)
+        subs = plan[n]; allof = sorted((g for v in subs.values() for g in v), key=key); folders[i][1] = cover(allof, n)
         if list(subs) == ['']: folders[i][2:4] = [len(out), len(allof)]; out += allof; continue
         folders[i][3:6] = [len(allof), len(folders), len(subs)]
         for sub in sorted(subs, key=str.lower):
-            gs = sorted(subs[sub], key=key)
+            gs = sorted(subs[sub], key=lambda g: key(g, sub))
             k = 35 if sub == '0-9' else ord(sub.upper()) if len(sub) == 1 and sub.isascii() and sub.isalpha() else 4
-            folders.append([sub[:27], pic(gs), len(out), len(gs), 0, 0, i, k]); out += gs
+            folders.append([sub[:27], cover(gs, sub), len(out), len(gs), 0, 0, i, k]); out += gs
     assert len(folders) <= MAXFOLDERS and len(out) < 65536
     body = b''.join(fit(g.title, 63) + fit(g.pic, 12) + fit(g.desc, 12) + bytes([g.mode]) + fit(g.dir, 58) + fit(g.file, 110) for g in out)
     table = b''.join(fit(f[0], 28) + fit(f[1], 12) + struct.pack('<HH4B', *f[2:]) for f in folders)
@@ -265,22 +296,24 @@ def keep_marks(home, out):
 def main():
     ap = argparse.ArgumentParser(description='Puts Smart Loader on a ZX Spectrum Next games card, with a list of its games.')
     ap.add_argument('card', help='the SD card: /Volumes/NAME, E: or /media/you/NAME')
-    ap.add_argument('folder', nargs='*', help='folders on the card to list (default: all with games in them)')
-    ap.add_argument('--tap', choices=sorted(TAP), default='ask', help="machine for a .tap whose name doesn't say (default: ask, the first time)")
+    ap.add_argument('folder', nargs='*', help='folders on the card to list (default: as last time, else all with games in them; "all" goes back to that)')
+    ap.add_argument('--tap', choices=sorted(TAP), help="machine for a .tap whose name doesn't say (default: ask, the first time)")
     ap.add_argument('--no-pictures', action='store_true', help='quicker: no loading screens or descriptions')
     a = ap.parse_args(); card = a.card + os.sep if re.fullmatch(r'[A-Za-z]:', a.card) else a.card
     if not os.path.isdir(card): sys.exit(f'There is no folder {card}')
-    tops = [f.replace('\\', '/').strip('/') for f in a.folder] or [f for f in sorted(os.listdir(card), key=str.lower)
+    home = os.path.join(card, HOME); named = [f.replace('\\', '/').strip('/') for f in a.folder]
+    for t in named:
+        if t != 'all' and not os.path.isdir(os.path.join(card, t)): sys.exit(f'There is no folder {t} on the card')
+    os.makedirs(home, exist_ok=True); tops, tap = settings(home, named, a.tap)
+    tops = [t for t in tops if os.path.isdir(os.path.join(card, t))] or [f for f in sorted(os.listdir(card), key=str.lower)
             if os.path.isdir(os.path.join(card, f)) and f[0] not in '._$' and f.lower() not in SYSTEM]
-    for t in tops:
-        if not os.path.isdir(os.path.join(card, t)): sys.exit(f'There is no folder {t} on the card')
-    print('Looking for games...'); sections, bad = scan(card, tops, TAP[a.tap])
+    print('Looking for games...'); told = details(os.path.join(card, HOME)); sections, bad = scan(card, tops, TAP[tap], told)
     if not sections: sys.exit('No games found (' + ', '.join('.' + m for m in MODES) + '), in folders at the top of the card or in those you name.')
     plan = arrange(sections); games = [g for p in plan.values() for v in p.values() for g in v]
     if len(games) > 65000: sys.exit(f'{len(games)} games are more than one list can have (65000). Name fewer folders.')
-    home = os.path.join(card, HOME); src = os.path.join(HERE, 'card', HOME); os.makedirs(home, exist_ok=True)
+    src = os.path.join(HERE, 'card', HOME)
     if not a.no_pictures: print('Pictures and descriptions...'); extras(card, home, games)
-    out, data = write_list(plan); keep_marks(home, out)
+    out, data = write_list(plan, told); keep_marks(home, out)
     with open(os.path.join(home, 'GAMES.NEW'), 'wb') as f: f.write(data)
     os.replace(os.path.join(home, 'GAMES.NEW'), os.path.join(home, 'GAMES.DAT'))
     for r, _, fs in os.walk(src):

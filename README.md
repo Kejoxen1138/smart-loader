@@ -57,6 +57,8 @@ and Quit. When the game asks you to turn the disk over, and not before, hold D a
 - **128K or 48K.** A TAP with `(128K)` or `(48K)` in its name starts in that mode. For others NextZXOS asks the first time
   and remembers. `--tap 128` or `--tap 48` chooses for all of them.
 - **Your own pictures and text.** `Jetpac.scr` beside `Jetpac.tap` is its picture, and `Jetpac.txt` its description.
+- **The folders you name** and `--tap` are remembered for the next time. `all` goes back to every folder.
+- **Titles, pictures and folder pictures of your own** can be put in `smartldr/details.tsv`: see `docs/HOW-IT-WORKS.md`.
 - **Left out:** a folder path over 57 letters, a file name over 109, or letters outside plain ASCII. The program says how
   many, and lists them in `smartldr/left-out.txt`.
 - **What a disk game saves is lost** when you leave FDCEMU.

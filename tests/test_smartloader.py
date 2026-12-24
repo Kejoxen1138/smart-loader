@@ -75,6 +75,16 @@ class Card(unittest.TestCase):
         for s in ('Games', 'Demos'):
             for i in range(400): self.put(f'All/{s}/{chr(65 + i % 20)}/{i}.tap')
         self.run_it('--no-pictures'); F, _ = self.read(); self.assertEqual([f[0] for f in F[1:3]], ['Demos', 'Games'])
+    def test_folders_are_remembered(self):
+        self.put('a/x.tap'); self.put('b/y.tap'); self.run_it('b', '--tap', '128'); self.put('b/z.tap'); self.run_it()
+        R = self.read()[1]; self.assertEqual([(r[5], r[3]) for r in R], [('y.tap', 1), ('z.tap', 1)]); self.run_it('all'); self.assertEqual(len(self.read()[1]), 3)
+        self.assertIn('no folder c', self.run_it('c', ok=False))
+    def test_details(self):
+        self.put('g/A/the one.tap', tap(b'\xff' + PIC + b'\0')); self.put('g/A/two.tap'); self.put('g/B/three.z80'); self.put('smartldr/scr/000/00001.scr', PIC[::-1]); self.put('smartldr/desc/000/00001.txt', b'x')
+        self.put('smartldr/details.tsv', b'g/A/THE ONE.tap\tThe Aone (1984)\t000/00001\t000/00001\t48\ng/B/\t\t000/00001\ng/B/gone.tap\tx\n')
+        self.run_it(); F, R = self.read(); T = {r[5]: r for r in R}
+        self.assertEqual(T['the one.tap'][:4], ('The Aone (1984)', '000/00001', '000/00001', 19)); self.assertEqual(T['two.tap'][0], 'two')
+        self.assertEqual(len(R), 3); self.get('smartldr/scr/000/00001.scr')
     def test_nothing(self): self.assertIn('No games found', self.run_it(ok=False))
     def test_long_names(self):
         self.put('g/' + 'n' * 106 + '.tap'); self.put('g/' + 'n' * 105 + '.tap'); self.put('g/' + 'd' * 60 + '/x.tap')
