@@ -12,7 +12,7 @@
 ;         .smartldr -    puts "Smart Loader" in the NextZXOS main menu (c:/nextzxos/enMenus.cfg), once
 ; Needs:  smartldr/GAMES.DAT (made by smartloader.py), scr/ and desc/ beside it, and the font from
 ;         c:/machines/next/enNextZX.rom (ROM 3, offset $FD00).
-; Out:    c:/tmp/smartgo.bas : +3DOS BASIC file holding m (mode, 0 = nothing chosen), d$ (folder), f$ (file).
+; Out:    c:/tmp/smartgo.bas : +3DOS BASIC file holding m (mode, 0 = nothing chosen, 20 = key 2), d$ (folder), f$ (file).
 ; Build:  sjasmplus --nologo --raw=SMARTLDR smartldr.asm
 
         DEVICE ZXSPECTRUMNEXT
@@ -1104,6 +1104,8 @@ do_key: ld      b,a
         jp      z,k_info
         cp      11
         jp      z,k_help
+        cp      12
+        jp      z,k_more
         cp      'A'
         jr      c,k_none
         cp      'Z'+1
@@ -1399,8 +1401,11 @@ play:   ld      bc,$7ffe                    ; SYMBOL SHIFT held, as in NextZXOS'
         call    save_list
         jr      handoff
 
+k_more: ld      a,20                        ; mode 20: smartldr.bas looks for new games, or updates
+        jr      quit.m
 quit:   xor     a
-        ld      (CURREC+R_MODE),a
+.m:     ld      (CURREC+R_MODE),a
+        xor     a
         ld      (CURREC+R_DIR),a
         ld      (CURREC+R_FILE),a
         jr      handoff
@@ -3288,7 +3293,7 @@ in_line:
 keytab: defb    0,'Z','X','C','V'           ; $FE
         defb    'A','S','D',7,'G'           ; $FD  (F = favourite)
         defb    'Q','W','E','R','T'         ; $FB
-        defb    11,0,0,0,3                  ; $F7  (1 = help, 5 = page up)
+        defb    11,12,0,0,3                 ; $F7  (1 = help, 2 = new games and updates, 5 = page up)
         defb    6,9,4,1,2                   ; $EF  (0 the top, 9 search, 8 page down, 7 up, 6 down)
         defb    'P','O',8,'U','Y'           ; $DF  (I = info)
         defb    5,'L','K','J','H'           ; $BF  (ENTER = play)
@@ -3316,10 +3321,10 @@ s_titles:       defb    " titles",0
 s_of:           defb    " of ",0
 s_keys:         defb    "F fav  I info  9 find  1 help",0
 s_kfold:        defb    "BREAK back  9 find  1 help",0
-s_ktop:         defb    "ENTER open  9 find  1 help",0
+s_ktop:         defb    "9 find  1 help  2 new games",0
 s_help:         defb    "Smart Loader: the keys",0
-s_help1:        defb    "Up, down: move",10,"Left, right: turn the page",10,"ENTER: open, or play",10,"BREAK: back a folder",10
-                defb    "0: the first screen",10,"9: search all the titles",10,"A to Z: jump to that letter",10,10
+s_help1:        defb    "Arrows: move, or turn the page",10,"ENTER: open, or play",10,"BREAK: back a folder",10
+                defb    "0: the first screen",10,"9: search all the titles",10,"2: look for new games, or update",10,"A to Z: jump to that letter",10,10
                 defb    "In a list of games:",10,"F: favourite, or not",10,"I: all about the game",10
                 defb    "SYM + ENTER: options",10,"CAPS + F or I: jump to it",10,10
                 defb    "+3 disks with their own loader: NMI for options, D + NMI swaps sides.",10,10

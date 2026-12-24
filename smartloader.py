@@ -18,7 +18,7 @@ Copyright (c) 2026 Kejoxen1138
 """
 import argparse, hashlib, json, os, re, shutil, struct, sys
 
-VERSION = '1.0'
+VERSION = '1.1'
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOME = 'smartldr'                                       # the launcher's folder on the card
 MODES = {'tap': 9, 'tzx': 2, 'dsk': 3, 'nex': 15, 'z80': 16, 'sna': 16}
@@ -52,7 +52,7 @@ def tap_mode(g, default):
 ARTICLE = re.compile(r'(the|a|an|el|la|los|las|le|les|il|lo|der|die|das|un|una) (.*)', re.I)
 def key(g, sub=''):
     """Where a game goes in a list: The Hobbit by its H, if that is the folder it is in."""
-    t = g.title.lower(); m = ARTICLE.match(t); t = m[2] if m and len(sub) == 1 and m[2].lstrip("'\"").startswith(sub.lower()) else t
+    t = g.title.lower(); m = ARTICLE.match(t); t = m[2] if m and len(sub) == 1 and sub.isalpha() and m[2].lstrip("'\"").startswith(sub.lower()) else t
     return re.sub(r'[^0-9a-z]', '', t) or t, g.title, g.path
 def letter(g):
     m = ARTICLE.match(g.title); c = re.sub('[^0-9A-Z]', '', (m[2] if m else g.title).upper())[:1]; return c if 'A' <= c <= 'Z' else '0-9'

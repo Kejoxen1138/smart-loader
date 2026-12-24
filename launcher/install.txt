@@ -3,6 +3,7 @@
 10 REM Smart Loader installer. (C) 2026 Kejoxen1138, GPL-3.0-or-later
 20 CLS:PRINT "Installing Smart Loader..."
 30 COPY "SMARTLDR" TO "c:/dot/SMARTLDR"
+35 COPY "SMARTSCN" TO "c:/dot/SMARTSCN"
 40 COPY "smartldr.bas" TO "c:/nextzxos/smartldr.bas"
 50 COPY "smarttzx.bas" TO "c:/nextzxos/smarttzx.bas"
 60 REM a menu of its own, if there is none: NextZXOS's example is its standard menu

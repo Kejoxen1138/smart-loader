@@ -3,16 +3,17 @@
 9000 REM (C) 2026 Kejoxen1138, GPL-3.0-or-later. Smart Loader: lists the games, then NextZXOS's own loaders start the one chosen
 9010 CLEAR 65367:LET %s=%REG 7&3:RUN AT 3
 9012 REM the card is the first drive of D to P, then C, with a list on it
-9013 LET a=68
+9013 LET a=68:CLOSE # 4
 9014 LET y$="i>"+CHR$ a+":/smartldr/GAMES.DAT":ON ERROR ON ERROR:GO TO 9016
 9015 OPEN # 4,y$:CLOSE # 4:ON ERROR:GO TO 9020
 9016 LET a=a+1:IF a=81 THEN LET a=67
 9017 IF a<>68 THEN GO TO 9014
-9018 RUN AT %s:PRINT "No games card: no drive has"'"smartldr/GAMES.DAT":GO TO 9999
+9018 GO TO 9410
 9020 LET x$=CHR$ a:.$ smartldr x$
 9030 MERGE "c:/tmp/smartgo.bas"
 9035 LET o=0:IF m>127 THEN LET o=1:LET m=m-128
 9040 IF m=0 THEN RUN AT %s:GO TO 9999
+9045 IF m=20 THEN GO TO 9400
 9050 IF m=2 THEN GO TO 9200
 9060 LET l$="tapload"
 9070 IF m=3 THEN LET l$="booter"
@@ -50,3 +51,56 @@
 9370 LET x$="":CLS
 9380 LET x$=x$+CHR$ 34+f$+CHR$ 34:.$ fdcemu x$
 9390 GO TO 9150
+9400 REM key 2
+9402 CLS:PRINT "Smart Loader 1.1"''"1 Look for new games"'"2 Get a newer Smart Loader"'"3 Back to the games"
+9404 LET y$=INKEY$:IF y$="1" THEN GO TO 9450
+9406 IF y$="2" THEN GO TO 9500
+9408 IF y$="3" THEN GO TO 9013
+9409 GO TO 9404
+9410 REM no list yet: which drives are there? (not M, the RAM disk)
+9412 CLS:PRINT "Smart Loader has no list yet."'"It will look for your games now."
+9414 LET d$="":LET a=67
+9416 IF a=77 THEN GO TO 9422
+9418 LET y$=CHR$ a+":":ON ERROR ON ERROR:GO TO 9422
+9420 LOAD y$:LET d$=d$+CHR$ a:ON ERROR
+9422 LET a=a+1:IF a<81 THEN GO TO 9416
+9424 LOAD "c:":LET a=67:IF LEN d$=1 THEN GO TO 9440
+9426 PRINT '"Which drive are they on? ";d$
+9428 LET y$=INKEY$:IF y$="" THEN GO TO 9428
+9430 LET a=CODE y$:IF a>96 THEN LET a=a-32
+9432 FOR n=1 TO LEN d$:IF d$(n)=CHR$ a THEN GO TO 9450
+9434 NEXT n:GO TO 9428
+9440 PRINT '"Press ENTER to start."
+9442 IF INKEY$<>CHR$ 13 THEN GO TO 9442
+9450 CLS:LET x$=CHR$ a:.$ smartscn x$
+9452 PRINT '"Press a key."
+9454 IF INKEY$<>"" THEN GO TO 9454
+9456 IF INKEY$="" THEN GO TO 9456
+9458 CLS:GO TO 9013
+9500 REM a newer Smart Loader: GetIt's server fetches it from GitHub, and NextZXOS's .http and .unzip bring it here
+9502 CLS:LET h$="zxnext.uk":LET u$=""
+9504 REM (another place for it: two lines of text, the host and the path, in c:/nextzxos/smartldr.url)
+9506 ON ERROR ON ERROR:GO TO 9512
+9508 OPEN # 4,"i>c:/nextzxos/smartldr.url":GO SUB 9600:LET h$=w$:GO SUB 9600:LET u$=w$:CLOSE # 4:ON ERROR
+9510 REM (here too if there is no such file)
+9512 CLOSE # 4:IF u$="" THEN PRINT "Updates over Wi-Fi will come"'"with Smart Loader's place on"'"GetIt. It has none yet.":GO TO 9452
+9514 PRINT "Getting it from ";h$;"..."
+9515 REM z-version.txt is the last file in the zip: a new one there means that all of it came
+9516 ON ERROR ON ERROR:GO TO 9518
+9517 ERASE "c:/tmp/smart-loader/z-version.txt"
+9518 ON ERROR ON ERROR:CLOSE # 4:LOAD "c:":CD "/":PRINT '"That did not work: is the Wi-Fi"'"on? Nothing has been changed.":GO TO 9452
+9519 LET z$="c:/tmp/smartldr.zip":.http get -h h$ -u u$ -f z$
+9520 LOAD "c:":CD "/tmp":.unzip -q smartldr.zip
+9522 OPEN # 4,"i>/tmp/smart-loader/z-version.txt":GO SUB 9600:LET v$=w$:CLOSE # 4
+9524 ON ERROR
+9526 IF v$="1.1" THEN CD "/":PRINT '"You have the newest: ";v$:GO TO 9452
+9528 PRINT '"Version ";v$;" is here."'"Press ENTER to install it, or"'"SPACE to leave it."
+9530 IF INKEY$=" " THEN CD "/":CLS:GO TO 9013
+9532 IF INKEY$<>CHR$ 13 THEN GO TO 9530
+9534 RUN AT %s:CD "/tmp/smart-loader/card/smartldr":LOAD "install.bas"
+9600 REM w$ = the next line of file 4
+9602 LET w$="":LET n=0
+9604 LET n=n+1:LET y$=INKEY$ #4:IF n>200 THEN RETURN
+9606 IF CODE y$>32 THEN LET w$=w$+y$:GO TO 9604
+9608 IF w$="" THEN GO TO 9604
+9610 RETURN

@@ -1,0 +1,4 @@
+#program install
+#autostart 10
+10 REM Smart Loader: runs the installer, from the folder it was unpacked to
+20 CD "card/smartldr":LOAD "install.bas"

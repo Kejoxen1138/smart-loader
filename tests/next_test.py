@@ -122,7 +122,7 @@ def go(folder, down=0):
 
 def main():
     print('files in', WORK); make_card(); check('there is no main menu file yet', get('/NEXTZXOS/enMenus.cfg') is None)
-    n = Next(); n.basic(); n.keys('cd "/smartldr"\n'); time.sleep(2); n.keys('load "install.bas"\n'); time.sleep(16); n.shot('install'); n.off()
+    n = Next(); n.basic(); n.keys('cd "/smartldr"\n'); time.sleep(2); n.keys('load "install.bas"\n'); time.sleep(26); n.shot('install'); n.off()
     cfg = get('/NEXTZXOS/enMenus.cfg') or b''; check('the main menu has the item, once', cfg.count(ITEM) == 1)
     check('and is otherwise the standard one', cfg.replace(ITEM + b'\r\n', b'').replace(ITEM + b'\n', b'') == get('/NEXTZXOS/enMenus-example.cfg'))
     for f, src in (('/DOT/SMARTLDR', 'SMARTLDR'), ('/DOT/TZXUTIL', 'tzxbrow/TZXUTIL'), ('/DOT/FDCEMU', 'fdcemu/FDCEMU'), ('/TZXBROW/CHAIN.BAS', 'tzxbrow/CHAIN.BAS')):
@@ -136,4 +136,4 @@ def main():
     r = get('/smartldr/RECENTS.DAT'); check('the games are in recently played', r and r[0] == 5)
     print('all passed' if not failed else f'{len(failed)} FAILED: ' + '; '.join(failed)); sys.exit(bool(failed))
 
-main()
+if __name__ == '__main__': main()

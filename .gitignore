@@ -3,3 +3,5 @@ __pycache__/
 tzxbrowser/build/
 tzxbrowser/tzxutil-host
 .DS_Store
+scan-z80
+scan-host
