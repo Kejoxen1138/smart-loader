@@ -18,6 +18,7 @@ Copyright (c) 2026 Kejoxen1138
 """
 import argparse, hashlib, json, os, re, shutil, struct, sys
 
+VERSION = '1.0'
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOME = 'smartldr'                                       # the launcher's folder on the card
 MODES = {'tap': 9, 'tzx': 2, 'dsk': 3, 'nex': 15, 'z80': 16, 'sna': 16}
@@ -298,6 +299,7 @@ def keep_marks(home, out):
 
 def main():
     ap = argparse.ArgumentParser(description='Puts Smart Loader on a ZX Spectrum Next games card, with a list of its games.')
+    ap.add_argument('--version', action='version', version='Smart Loader ' + VERSION)
     ap.add_argument('card', help='the SD card: /Volumes/NAME, E: or /media/you/NAME')
     ap.add_argument('folder', nargs='*', help='folders on the card to list (default: as last time, else all with games in them; "all" goes back to that)')
     ap.add_argument('--tap', choices=sorted(TAP), help="machine for a .tap whose name doesn't say (default: ask, the first time)")

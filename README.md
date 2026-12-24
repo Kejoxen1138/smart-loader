@@ -18,7 +18,8 @@ No games, pictures or ROMs are included.
 - Python 3 on a computer, from [python.org](https://www.python.org/downloads/) if you do not have it. Nothing else.
 
 ## Install
-1. Download this project (**Code**, then **Download ZIP**) and unpack it.
+1. Download `smart-loader-1.0.zip` from the [latest release](https://github.com/Kejoxen1138/smart-loader/releases/latest) and
+   unpack it.
 2. Put the card in your computer. In a terminal, in the unpacked folder:
 
    | | |
@@ -66,8 +67,8 @@ and Quit. When the game asks you to turn the disk over, and not before, hold D a
 More: [problems and uninstalling](docs/TROUBLESHOOTING.md), [how it works](docs/HOW-IT-WORKS.md).
 
 ## Has it been tested?
-The launcher, the TZX Browser and FDCEMU have been used on a real Next. The installer and the list program for any card
-are new and have been tested in an emulator. Please report what goes wrong.
+Yes, on a real ZX Spectrum Next with a card of 14,683 games on 24 December 2026: installing, TAP, TZX, snapshots, ordinary +3
+disks, and disks that need FDCEMU. NEX files have not been tried. Please [report](https://github.com/Kejoxen1138/smart-loader/issues) what goes wrong.
 
 ## Credits and licences
 The launcher is **GPL-3.0-or-later**, as it follows [NXC Games](https://github.com/jattree/nxc). FDCEMU is by
