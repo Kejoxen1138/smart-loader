@@ -245,7 +245,7 @@ def extras(card, home, games):
                     try: os.remove(os.path.join(r, f))
                     except OSError: pass            # (it only takes room)
 
-# ---- GAMES.DAT; docs/FORMAT.md
+# ---- GAMES.DAT; docs/HOW-IT-WORKS.md
 def fit(s, n):
     b = s.encode('ascii', 'replace'); assert len(b) < n, s; return b.ljust(n, b'\0')
 
