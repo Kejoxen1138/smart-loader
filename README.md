@@ -18,8 +18,7 @@ No games, pictures or ROMs are included.
 - Python 3 on a computer, from [python.org](https://www.python.org/downloads/) if you do not have it. Nothing else.
 
 ## Install
-1. Download `smart-loader-1.0.zip` from the [latest release](https://github.com/Kejoxen1138/smart-loader/releases/latest) and
-   unpack it.
+1. Download [smart-loader.zip](https://github.com/Kejoxen1138/smart-loader/raw/main/download/smart-loader.zip) and unpack it.
 2. Put the card in your computer. In a terminal, in the unpacked folder:
 
    | | |
