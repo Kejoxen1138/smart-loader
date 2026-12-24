@@ -241,7 +241,9 @@ def extras(card, home, games):
         for r, _, fs in os.walk(os.path.join(home, kind)):
             for f in fs:
                 rel = f'{kind}/{os.path.basename(r)}/{f}'
-                if re.fullmatch(r'(scr|desc)/[0-9a-f]{2}/[0-9a-f]{8}\.(scr|txt)', rel) and rel not in keep: os.remove(os.path.join(r, f))
+                if re.fullmatch(r'(scr|desc)/[0-9a-f]{2}/[0-9a-f]{8}\.(scr|txt)', rel) and rel not in keep:
+                    try: os.remove(os.path.join(r, f))
+                    except OSError: pass            # (it only takes room)
 
 # ---- GAMES.DAT; docs/FORMAT.md
 def fit(s, n):
